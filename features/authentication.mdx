@@ -24,18 +24,24 @@ Stratus uses Laravel Breeze for authentication. Every user account goes through 
 </Steps>
 
 <Note>
-  If you do not receive the verification email, you can request a new one from the verification notice screen. Resend requests are rate-limited to **6 attempts per minute**.
+  If you do not receive the verification email, you can request a new one from the verification notice screen at `/verify-email`. Resending submits to `POST /email/verification-notification`. Resend requests are rate-limited to **6 attempts per minute** per user.
 </Note>
 
 ## Login
 
-Once your account is registered and your email is verified, log in at `/login` using your email address and password.
-
-After a successful login, Stratus redirects you to the **dashboard** (`/dashboard`).
+Once your account is registered, log in at `/login` using your email address and password. After a successful login, Stratus redirects you to the **dashboard** (`/dashboard`).
 
 <Tip>
-  If you have not yet verified your email, logging in will redirect you to the verification notice screen rather than the dashboard.
+  If you have not yet verified your email, logging in will redirect you to the email verification notice screen rather than the dashboard. The dashboard requires both `auth` and `verified` middleware.
 </Tip>
+
+### Login rate limiting
+
+Login attempts are rate-limited per email address and IP address combination. After **5 failed attempts**, further login requests are blocked until the lockout period expires. The remaining wait time is shown in the validation error message.
+
+<Info>
+  Rate limiting resets automatically after the lockout period. If you are locked out and need immediate access, contact your system administrator.
+</Info>
 
 ## Email verification
 

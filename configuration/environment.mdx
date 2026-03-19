@@ -34,20 +34,33 @@ The `composer run setup` command copies `.env.example` to `.env` and runs `key:g
 These variables control the core identity and behaviour of the application.
 
 ```env
-APP_NAME=Stratus
+APP_NAME=Laravel
 APP_ENV=local
 APP_KEY=
 APP_DEBUG=true
 APP_URL=http://localhost
+
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_FAKER_LOCALE=en_US
+
+APP_MAINTENANCE_DRIVER=file
+
+BCRYPT_ROUNDS=12
 ```
 
 | Variable | Description |
 | --- | --- |
-| `APP_NAME` | Display name used in notifications and emails. |
+| `APP_NAME` | Display name used in notifications and emails. Change to your application's name. |
 | `APP_ENV` | Current environment: `local`, `staging`, or `production`. |
 | `APP_KEY` | Encryption key. Generate with `php artisan key:generate`. |
 | `APP_DEBUG` | Set to `false` in production to suppress stack traces. |
 | `APP_URL` | Full base URL including scheme. Used for link generation. |
+| `APP_LOCALE` | Default locale for translations (default: `en`). |
+| `APP_FALLBACK_LOCALE` | Fallback locale if translation is missing (default: `en`). |
+| `APP_FAKER_LOCALE` | Locale used by Faker in factories and tests (default: `en_US`). |
+| `APP_MAINTENANCE_DRIVER` | How maintenance mode is tracked — `file` (default) or `database`. |
+| `BCRYPT_ROUNDS` | Number of bcrypt hashing rounds for passwords (default: `12`). Higher values are slower but more secure. |
 
 <Warning>
 Always set `APP_DEBUG=false` and `APP_ENV=production` on production servers. Leaving debug mode enabled exposes sensitive application internals.
@@ -59,11 +72,7 @@ See [Database setup](/configuration/database) for the full guide. The key variab
 
 <CodeGroup>
 
-```env SQLite (default)
-DB_CONNECTION=sqlite
-```
-
-```env MySQL
+```env MySQL (default)
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
@@ -81,6 +90,10 @@ DB_USERNAME=postgres
 DB_PASSWORD=
 ```
 
+```env SQLite
+DB_CONNECTION=sqlite
+```
+
 </CodeGroup>
 
 ## Mail configuration
@@ -88,39 +101,43 @@ DB_PASSWORD=
 Mail is required for features such as email verification and password reset.
 
 ```env
-MAIL_MAILER=smtp
-MAIL_HOST=mailpit
-MAIL_PORT=1025
+MAIL_MAILER=log
+MAIL_SCHEME=null
+MAIL_HOST=127.0.0.1
+MAIL_PORT=2525
 MAIL_USERNAME=null
 MAIL_PASSWORD=null
-MAIL_ENCRYPTION=null
 MAIL_FROM_ADDRESS="hello@example.com"
 MAIL_FROM_NAME="${APP_NAME}"
 ```
 
-The default configuration uses [Mailpit](https://mailpit.axllent.org/) for local development (bundled with Laravel Sail). For production, replace the values with your SMTP provider's credentials.
+The default `MAIL_MAILER=log` writes all outgoing mail to the Laravel log file (`storage/logs/laravel.log`). This is safe for local development — no emails are sent to real inboxes. For production, configure an SMTP provider.
 
 <AccordionGroup>
   <Accordion title="Example: sending via SMTP (e.g. Mailgun, SES, Postmark)">
 
   ```env
   MAIL_MAILER=smtp
+  MAIL_SCHEME=tls
   MAIL_HOST=smtp.mailgun.org
   MAIL_PORT=587
   MAIL_USERNAME=postmaster@mg.yourdomain.com
   MAIL_PASSWORD=your-mailgun-password
-  MAIL_ENCRYPTION=tls
   MAIL_FROM_ADDRESS="noreply@yourdomain.com"
-  MAIL_FROM_NAME="Stratus POS"
+  MAIL_FROM_NAME="Stratus"
   ```
 
   </Accordion>
-  <Accordion title="Example: log driver (development only)">
+  <Accordion title="Example: Mailpit for local development">
 
-  Setting `MAIL_MAILER=log` writes all outgoing mail to the Laravel log file instead of sending it. Useful when Mailpit is not available.
+  [Mailpit](https://mailpit.axllent.org/) is a local mail catcher bundled with Laravel Sail. Configure it to capture emails in a web UI without sending them:
 
   ```env
-  MAIL_MAILER=log
+  MAIL_MAILER=smtp
+  MAIL_HOST=127.0.0.1
+  MAIL_PORT=1025
+  MAIL_USERNAME=null
+  MAIL_PASSWORD=null
   ```
 
   </Accordion>
@@ -131,28 +148,37 @@ The default configuration uses [Mailpit](https://mailpit.axllent.org/) for local
 ```env
 SESSION_DRIVER=database
 SESSION_LIFETIME=120
+SESSION_ENCRYPT=false
+SESSION_PATH=/
+SESSION_DOMAIN=null
 ```
 
-`SESSION_DRIVER=database` stores sessions in the `sessions` table, which is created by the default migrations. This is recommended for all environments — it works reliably on single-server and multi-server setups alike.
+`SESSION_DRIVER=database` stores sessions in the `sessions` table, which is created by the default migrations. This is the default and works reliably on single-server and multi-server setups alike.
 
-`SESSION_LIFETIME` controls how many minutes an idle session remains valid before expiring.
+| Variable | Description |
+| --- | --- |
+| `SESSION_DRIVER` | Where sessions are stored: `database` (default), `file`, `cookie`, `redis`, `memcached`. |
+| `SESSION_LIFETIME` | Minutes of inactivity before a session expires (default: `120`). |
+| `SESSION_ENCRYPT` | Encrypt session payloads at rest (default: `false`). |
+| `SESSION_PATH` | Cookie path scope (default: `/`). |
+| `SESSION_DOMAIN` | Cookie domain scope (default: `null`, uses current host). |
 
 <Note>
-Alternative drivers include `file`, `cookie`, `redis`, and `memcached`. The `database` driver requires the `sessions` table to exist; run `php artisan migrate` before starting the application.
+The `database` driver requires the `sessions` table to exist. Run `php artisan migrate` before starting the application.
 </Note>
 
 ## Queue configuration
 
 ```env
-QUEUE_CONNECTION=sync
+QUEUE_CONNECTION=database
 ```
 
 | Value | Behaviour |
 | --- | --- |
-| `sync` | Jobs run immediately in the same process. No worker needed. Suitable for simple or low-traffic installs. |
-| `database` | Jobs are queued in the `jobs` table and processed by a queue worker. Required for background processing in production. |
+| `database` | Jobs are queued in the `jobs` table and processed by a queue worker. This is the default. |
+| `sync` | Jobs run immediately in the same process. No worker needed. Useful for simple local setups. |
 
-When using `database`, run the queue worker with:
+When using `database` (the default), run the queue worker with:
 
 ```bash
 php artisan queue:work
@@ -163,15 +189,49 @@ See [Deployment](/configuration/deployment) for running the worker as a supervis
 ## Cache configuration
 
 ```env
-CACHE_DRIVER=file
+CACHE_STORE=database
 ```
 
-The `file` driver stores cached data in `storage/framework/cache` and requires no additional services. For production environments with higher traffic, consider switching to `redis` or `memcached`.
+The default `database` cache driver stores cached data in the `cache` table created by migrations. No additional services are required.
+
+| Value | Description |
+| --- | --- |
+| `database` | Cache stored in the `cache` table (default). |
+| `file` | Cache stored in `storage/framework/cache`. |
+| `redis` | Recommended for high-traffic production environments. |
+| `memcached` | High-performance in-memory cache. Requires `MEMCACHED_HOST`. |
+
+## Redis configuration
+
+Redis can be used as a driver for sessions, cache, and queues. Configure the connection with:
+
+```env
+REDIS_CLIENT=phpredis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+```
+
+To use Redis for cache and sessions:
+
+```env
+CACHE_STORE=redis
+SESSION_DRIVER=redis
+```
+
+## Frontend
+
+```env
+VITE_APP_NAME="${APP_NAME}"
+```
+
+`VITE_APP_NAME` exposes the application name to Vite and the JavaScript frontend. Variables prefixed with `VITE_` are the only `.env` values accessible in browser-side JavaScript.
 
 ## Logging
 
 ```env
 LOG_CHANNEL=stack
+LOG_STACK=single
 LOG_DEPRECATIONS_CHANNEL=null
 LOG_LEVEL=debug
 ```

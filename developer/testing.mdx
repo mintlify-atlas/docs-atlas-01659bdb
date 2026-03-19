@@ -72,18 +72,18 @@ php artisan test --verbose
 
 ### Feature test example
 
-Feature tests extend `Tests\TestCase` and can make HTTP requests against the application:
+Feature tests extend `Tests\TestCase` and can make HTTP requests against the application. The following example mirrors the actual profile test in the codebase (`tests/Feature/ProfileTest.php`):
 
-```php tests/Feature/Profile/ProfileUpdateTest.php
+```php tests/Feature/ProfileTest.php
 <?php
 
-namespace Tests\Feature\Profile;
+namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class ProfileUpdateTest extends TestCase
+class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -94,17 +94,18 @@ class ProfileUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
-                'name' => 'Updated Name',
-                'email' => 'updated@example.com',
+                'name' => 'Test User',
+                'email' => 'test@example.com',
             ]);
 
-        $response->assertSessionHasNoErrors();
-        $response->assertRedirect('/profile');
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
 
         $user->refresh();
 
-        $this->assertSame('Updated Name', $user->name);
-        $this->assertSame('updated@example.com', $user->email);
+        $this->assertSame('Test User', $user->name);
+        $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
     }
 }
@@ -183,9 +184,19 @@ public function definition(): array
         'name'              => fake()->name(),
         'email'             => fake()->unique()->safeEmail(),
         'email_verified_at' => now(),
-        'password'          => 'password',
+        'password'          => static::$password ??= Hash::make('password'),
         'remember_token'    => Str::random(10),
     ];
+}
+
+/**
+ * Indicate that the model's email address should be unverified.
+ */
+public function unverified(): static
+{
+    return $this->state(fn (array $attributes) => [
+        'email_verified_at' => null,
+    ]);
 }
 ```
 

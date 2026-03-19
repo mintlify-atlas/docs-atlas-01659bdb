@@ -58,7 +58,10 @@ public function update(ProfileUpdateRequest $request): RedirectResponse
 **Route:** `PATCH /profile` — protected by `auth` middleware.
 
 <Note>
-Validation rules for profile updates are defined in `app/Http/Requests/ProfileUpdateRequest.php`, not in this controller.
+Validation rules for profile updates are defined in `app/Http/Requests/ProfileUpdateRequest.php`. The rules are:
+
+- `name` — required, string, max 255 characters
+- `email` — required, string, lowercase, valid email format, max 255 characters, unique in the `users` table (excluding the current user's own record)
 </Note>
 
 #### `destroy(Request $request): RedirectResponse`
@@ -100,7 +103,12 @@ Handles login and logout.
 |---|---|---|---|
 | `create` | GET | `/login` | Show the login form |
 | `store` | POST | `/login` | Authenticate the user and start a session |
-| `destroy` | DELETE | `/logout` | Log the user out and invalidate the session |
+| `destroy` | POST | `/logout` | Log the user out and invalidate the session |
+
+Login requests are validated via `App\Http\Requests\Auth\LoginRequest`, which enforces:
+- Required `email` and `password` fields
+- Rate limiting: **5 failed attempts** per email+IP combination triggers a lockout
+- Optional `remember` boolean for persistent sessions
 
 ### RegisteredUserController
 
@@ -137,6 +145,10 @@ Updates the password for an already-authenticated user.
 |---|---|---|---|
 | `update` | PUT | `/password` | Validate current password and set a new one |
 
+<Note>
+Password update validation uses the `updatePassword` error bag. This allows the profile page to display password errors separately from profile information errors.
+</Note>
+
 ### VerifyEmailController
 
 Handles the email verification link clicked from the verification email.
@@ -145,13 +157,15 @@ Handles the email verification link clicked from the verification email.
 |---|---|---|---|
 | `__invoke` | GET | `/verify-email/{id}/{hash}` | Mark the email as verified and redirect |
 
+The route requires both the `signed` middleware (URL signature validation) and is throttled at 6 requests per minute.
+
 ### EmailVerificationNotificationController
 
 Resends the email verification notification.
 
 | Method | HTTP | Route | Description |
 |---|---|---|---|
-| `store` | POST | `/email/verification-notification` | Resend the verification email |
+| `store` | POST | `/email/verification-notification` | Resend the verification email (rate-limited: 6/min) |
 
 ### EmailVerificationPromptController
 

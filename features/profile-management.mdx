@@ -79,11 +79,14 @@ When the request is processed, Stratus:
 
 ## Profile fields reference
 
-| Field | Type | Notes |
+| Field | Validation | Notes |
 |---|---|---|
-| Name | Text | Required. Stored as-is. |
-| Email | Email | Required. Must be unique. Changes reset email verification. |
-| Password | Password | Required. Stored as a bcrypt hash. |
+| Name | Required, string, max 255 characters | Stored as-is. |
+| Email | Required, must be a valid email, lowercase, unique (ignoring your own current address) | Changes reset email verification status. |
+
+<Note>
+  The email field enforces lowercase — any uppercase characters you enter are treated as their lowercase equivalent. This is enforced by the `ProfileUpdateRequest` validation rules.
+</Note>
 
 ## Frequently asked questions
 

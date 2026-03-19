@@ -14,7 +14,7 @@ Make sure you have the following installed before you begin:
 | PHP | 8.2 | With extensions: `pdo`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json` |
 | Composer | 2.x | [getcomposer.org](https://getcomposer.org) |
 | Node.js | 18.x | Includes `npm` |
-| Database | — | MySQL 8+, MariaDB 10.6+, or PostgreSQL 15+ |
+| Database | — | MySQL 8+, MariaDB 10.6+, PostgreSQL 15+, or SQLite (zero-config) |
 
 <Tip>
   Run `php -v`, `composer -V`, and `node -v` to confirm your installed versions before continuing.
@@ -48,7 +48,7 @@ Make sure you have the following installed before you begin:
     cp .env.example .env
     ```
 
-    Update the following variables in `.env`:
+    The default connection is MySQL. Update the database variables in `.env`:
 
     ```ini .env
     DB_CONNECTION=mysql
@@ -58,6 +58,10 @@ Make sure you have the following installed before you begin:
     DB_USERNAME=your_db_user
     DB_PASSWORD=your_db_password
     ```
+
+    <Tip>
+      For the fastest local setup with no database server required, switch to SQLite: set `DB_CONNECTION=sqlite` and remove the other `DB_*` lines. Laravel will create `database/database.sqlite` automatically.
+    </Tip>
 
     <Note>
       The setup script copies `.env.example` to `.env` automatically if the file does not exist yet. If you want to review the full configuration before running setup, copy it manually first as shown above.

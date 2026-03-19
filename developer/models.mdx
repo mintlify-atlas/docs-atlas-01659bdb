@@ -115,17 +115,24 @@ The factory generates `User` instances with realistic fake data for use in tests
 ```php
 use App\Models\User;
 
-// Create a persisted user with random attributes
+// Create a persisted user with random attributes (email verified by default)
 $user = User::factory()->create();
 
-// Create a user with a verified email
-$user = User::factory()->create(['email_verified_at' => now()]);
+// Create a user with a specific email
+$user = User::factory()->create(['email' => 'jane@example.com']);
 
-// Create an unverified user
+// Create an unverified user (email_verified_at = null)
 $user = User::factory()->unverified()->create();
 
 // Create multiple users
 $users = User::factory()->count(5)->create();
+```
+
+The factory's default password is `'password'` (hashed with `Hash::make()`). Use this in tests:
+
+```php
+$this->actingAs(User::factory()->create())
+     ->post('/login', ['email' => $user->email, 'password' => 'password']);
 ```
 
 ## Extending the User model

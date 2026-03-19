@@ -115,20 +115,29 @@ Key variables for local development:
 
 ```ini .env
 # Application
-APP_NAME="Stratus POS"
+APP_NAME=Laravel
 APP_ENV=local
 APP_DEBUG=true
 APP_URL=http://localhost:8000
 
-# Database (SQLite)
-DB_CONNECTION=sqlite
+# Database (MySQL default, or SQLite for zero-config local dev)
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=stratus
+DB_USERNAME=root
+DB_PASSWORD=
 
-# Mail (use log driver locally to avoid sending real emails)
+# Mail (log driver writes to storage/logs/laravel.log — no real emails sent)
 MAIL_MAILER=log
 
-# Queue (use sync driver to process jobs inline, no queue listener needed)
-QUEUE_CONNECTION=sync
+# Queue (database driver — requires queue:listen worker, started by composer run dev)
+QUEUE_CONNECTION=database
 ```
+
+<Tip>
+  For the simplest local setup, switch `DB_CONNECTION=sqlite` and remove the other `DB_*` lines — Laravel will use `database/database.sqlite` with no server required.
+</Tip>
 
 <Warning>
 Never set `APP_DEBUG=true` in production. It exposes stack traces and application internals.
@@ -155,7 +164,7 @@ Model factories let you generate realistic test data using Faker. The `User` mod
 ```php
 use App\Models\User;
 
-// Create and persist one user
+// Create and persist one user (email is verified by default)
 $user = User::factory()->create();
 
 // Create a user with specific attributes
@@ -164,11 +173,16 @@ $user = User::factory()->create([
     'email' => 'jane@example.com',
 ]);
 
+// Create an unverified user (email_verified_at = null)
+$user = User::factory()->unverified()->create();
+
 // Create 10 users without persisting (useful for testing)
 $users = User::factory()->count(10)->make();
 
 // Create and persist 10 users
 $users = User::factory()->count(10)->create();
 ```
+
+The default password for factory-created users is `'password'` (stored as a bcrypt hash).
 
 Factories are defined in `database/factories/`. See [Models](/developer/models) for the `User` model's factory details.
