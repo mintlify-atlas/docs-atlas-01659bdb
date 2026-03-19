@@ -1,0 +1,103 @@
+{
+  "projectType": "saas",
+  "projectName": "Stratus",
+  "projectDescription": "Stratus is a flexible, Laravel-based point of sale (POS) SaaS platform designed to serve diverse types of businesses.",
+  "theme": "almond",
+  "primaryColor": "#040404",
+  "lightColor": "#ef370f",
+  "darkColor": "#f79d72",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/authentication",
+              "features/dashboard",
+              "features/profile-management"
+            ]
+          },
+          {
+            "group": "Point of Sale",
+            "pages": [
+              "pos/overview",
+              "pos/products",
+              "pos/transactions",
+              "pos/receipts"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment",
+              "configuration/database",
+              "configuration/deployment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developer Guide",
+        "groups": [
+          {
+            "group": "Setup",
+            "pages": [
+              "developer/installation",
+              "developer/local-development"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "developer/architecture",
+              "developer/models",
+              "developer/controllers"
+            ]
+          },
+          {
+            "group": "Testing",
+            "pages": [
+              "developer/testing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "User authentication with registration, login, and email verification",
+    "Password management including reset and confirmation flows",
+    "User profile editing and account deletion",
+    "Protected dashboard accessible only to authenticated users",
+    "Flexible multi-commerce point of sale capabilities",
+    "Built on Laravel 12 with Breeze authentication scaffolding"
+  ],
+  "publicApiSurface": [
+    "GET / — Welcome / landing page",
+    "GET /dashboard — Authenticated user dashboard",
+    "GET /profile — View user profile",
+    "PATCH /profile — Update profile information",
+    "DELETE /profile — Delete user account",
+    "GET /register — Registration form",
+    "POST /register — Create new account",
+    "GET /login — Login form",
+    "POST /login — Authenticate user",
+    "POST /logout — Log out user",
+    "GET /forgot-password — Password reset request form",
+    "POST /forgot-password — Send password reset email",
+    "GET /reset-password/{token} — Password reset form",
+    "POST /reset-password — Set new password",
+    "GET /verify-email — Email verification prompt",
+    "GET /verify-email/{id}/{hash} — Verify email address",
+    "PUT /password — Update password"
+  ]
+}
