@@ -1,0 +1,169 @@
+---
+title: "Models"
+description: "Eloquent model reference for Stratus POS, including the User model and its database schema."
+---
+
+## Overview
+
+Stratus POS uses [Laravel Eloquent](https://laravel.com/docs/12.x/eloquent) for database interaction. Models live in `app/Models/` and each maps to a database table.
+
+## User
+
+**File:** `app/Models/User.php`
+
+The `User` model is the foundation of all authentication and user identity in Stratus. It extends Laravel's `Authenticatable` base class, which provides everything needed to integrate with the authentication system.
+
+```php app/Models/User.php
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+
+    protected $fillable = ['name', 'email', 'password'];
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+}
+```
+
+### Traits
+
+| Trait | Purpose |
+|---|---|
+| `HasFactory` | Enables `User::factory()` for generating test and seed data |
+| `Notifiable` | Allows sending notifications (email, SMS, etc.) to the user |
+
+### Fillable attributes
+
+These attributes can be mass-assigned via `User::create()` or `$user->fill()`:
+
+| Attribute | Type | Notes |
+|---|---|---|
+| `name` | `string` | Display name |
+| `email` | `string` | Unique email address |
+| `password` | `string` | Automatically hashed (see casts) |
+
+### Hidden attributes
+
+These attributes are excluded from array/JSON serialization:
+
+- `password` — never exposed in API responses or logs
+- `remember_token` — used for "remember me" sessions
+
+### Casts
+
+| Attribute | Cast | Effect |
+|---|---|---|
+| `email_verified_at` | `datetime` | Returns a `Carbon` instance instead of a raw string |
+| `password` | `hashed` | Automatically bcrypt-hashes the value on assignment |
+
+<Note>
+Because `password` is cast to `hashed`, you can assign a plain-text password directly — Laravel will hash it automatically:
+
+```php
+$user->password = 'plain-text-password'; // stored as bcrypt hash
+```
+</Note>
+
+## Database schema
+
+### users table
+
+Created by `database/migrations/0001_01_01_000000_create_users_table.php`:
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigint unsigned` | Primary key, auto-increment |
+| `name` | `varchar` | Display name |
+| `email` | `varchar` | Unique |
+| `email_verified_at` | `timestamp` | Nullable — null if not yet verified |
+| `password` | `varchar` | Bcrypt hash |
+| `remember_token` | `varchar(100)` | Nullable |
+| `created_at` | `timestamp` | Auto-managed by Eloquent |
+| `updated_at` | `timestamp` | Auto-managed by Eloquent |
+
+### password_reset_tokens table
+
+| Column | Type | Notes |
+|---|---|---|
+| `email` | `varchar` | Primary key |
+| `token` | `varchar` | Hashed reset token |
+| `created_at` | `timestamp` | Nullable |
+
+### sessions table
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `varchar` | Primary key |
+| `user_id` | `bigint unsigned` | Nullable, foreign key to `users` |
+| `ip_address` | `varchar(45)` | Nullable |
+| `user_agent` | `text` | Nullable |
+| `payload` | `longtext` | Session data |
+| `last_activity` | `integer` | Unix timestamp |
+
+## UserFactory
+
+**Class:** `Database\Factories\UserFactory`
+
+The factory generates `User` instances with realistic fake data for use in tests and seeders.
+
+```php
+use App\Models\User;
+
+// Create a persisted user with random attributes
+$user = User::factory()->create();
+
+// Create a user with a verified email
+$user = User::factory()->create(['email_verified_at' => now()]);
+
+// Create an unverified user
+$user = User::factory()->unverified()->create();
+
+// Create multiple users
+$users = User::factory()->count(5)->create();
+```
+
+## Extending the User model
+
+As Stratus grows to support POS-specific features, extend the `User` model by adding new attributes and relationships.
+
+### Adding POS-specific attributes
+
+Add new columns via a migration, then add them to `$fillable`:
+
+```bash
+php artisan make:migration add_role_to_users_table
+```
+
+```php app/Models/User.php
+protected $fillable = [
+    'name',
+    'email',
+    'password',
+    'role',        // e.g. 'cashier', 'manager', 'admin'
+    'store_id',    // foreign key to a stores table
+];
+```
+
+### Adding relationships
+
+```php app/Models/User.php
+public function store(): BelongsTo
+{
+    return $this->belongsTo(Store::class);
+}
+
+public function transactions(): HasMany
+{
+    return $this->hasMany(Transaction::class);
+}
+```
+
+<Tip>
+Keep the `User` model focused on identity and authentication. Move POS-specific business logic into dedicated models (e.g., `Cashier`, `Transaction`, `Store`) and relate them back to `User`.
+</Tip>

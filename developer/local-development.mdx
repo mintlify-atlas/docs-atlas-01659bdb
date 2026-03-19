@@ -1,0 +1,174 @@
+---
+title: "Local development"
+description: "Run and develop Stratus POS locally with hot reloading, log tailing, and REPL access."
+---
+
+## Starting the dev server
+
+A single command starts all three processes you need for development:
+
+```bash
+composer run dev
+```
+
+This uses `concurrently` to run the following in parallel:
+
+| Process | Command | Purpose |
+|---|---|---|
+| server | `php artisan serve` | HTTP server on `localhost:8000` |
+| queue | `php artisan queue:listen --tries=1` | Processes queued jobs (emails, etc.) |
+| vite | `npm run dev` | Vite dev server with HMR on `localhost:5173` |
+
+Each process is colour-coded in the terminal output (blue, purple, orange) for easy identification.
+
+<Note>
+Leave this command running in a dedicated terminal tab while you develop. Stop it with `Ctrl+C`.
+</Note>
+
+## Hot module replacement
+
+Vite provides hot module replacement (HMR) for CSS and JavaScript. When you save a file in `resources/css/` or `resources/js/`, the browser updates instantly without a full page reload.
+
+Blade template changes trigger an automatic full-page refresh.
+
+<Tip>
+For HMR to work, the Vite dev server must be running (`npm run dev` or `composer run dev`). If you only ran `npm run build`, you'll need to rebuild manually after each change.
+</Tip>
+
+## Tailing logs with Pail
+
+[Laravel Pail](https://github.com/laravel/pail) provides a pretty-printed, real-time log viewer in the terminal.
+
+```bash
+php artisan pail
+```
+
+Filter by log level:
+
+```bash
+php artisan pail --level=error
+```
+
+Filter by message content:
+
+```bash
+php artisan pail --filter="User"
+```
+
+<Note>
+Pail requires the `ext-pcntl` PHP extension, which is available on macOS and Linux. It is not supported on Windows without WSL.
+</Note>
+
+## Interactive REPL with Tinker
+
+Laravel Tinker gives you a PHP REPL with full access to your application's models, services, and helpers.
+
+```bash
+php artisan tinker
+```
+
+Example session:
+
+```php
+# Fetch all users
+>>> App\Models\User::all();
+
+# Create a test user
+>>> App\Models\User::factory()->create(['name' => 'Test User']);
+
+# Check the latest user
+>>> App\Models\User::latest()->first();
+```
+
+## Code style with Pint
+
+[Laravel Pint](https://laravel.com/docs/pint) is an opinionated PHP code style fixer based on PHP-CS-Fixer.
+
+Check for style violations (dry run):
+
+```bash
+./vendor/bin/pint --test
+```
+
+Fix all style violations:
+
+```bash
+./vendor/bin/pint
+```
+
+Fix a specific file or directory:
+
+```bash
+./vendor/bin/pint app/Models/User.php
+./vendor/bin/pint app/Http/Controllers/
+```
+
+<Tip>
+Run Pint before committing to keep the codebase consistent. You can add it as a pre-commit hook or integrate it into your editor.
+</Tip>
+
+## Environment configuration
+
+The `.env` file in the project root holds your local environment variables. It is never committed to version control.
+
+Key variables for local development:
+
+```ini .env
+# Application
+APP_NAME="Stratus POS"
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+
+# Database (SQLite)
+DB_CONNECTION=sqlite
+
+# Mail (use log driver locally to avoid sending real emails)
+MAIL_MAILER=log
+
+# Queue (use sync driver to process jobs inline, no queue listener needed)
+QUEUE_CONNECTION=sync
+```
+
+<Warning>
+Never set `APP_DEBUG=true` in production. It exposes stack traces and application internals.
+</Warning>
+
+## Database seeding
+
+Seeders populate the database with development data. Run all seeders:
+
+```bash
+php artisan db:seed
+```
+
+Reset and re-seed the database from scratch:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+## Using factories
+
+Model factories let you generate realistic test data using Faker. The `User` model ships with `UserFactory`.
+
+```php
+use App\Models\User;
+
+// Create and persist one user
+$user = User::factory()->create();
+
+// Create a user with specific attributes
+$user = User::factory()->create([
+    'name' => 'Jane Doe',
+    'email' => 'jane@example.com',
+]);
+
+// Create 10 users without persisting (useful for testing)
+$users = User::factory()->count(10)->make();
+
+// Create and persist 10 users
+$users = User::factory()->count(10)->create();
+```
+
+Factories are defined in `database/factories/`. See [Models](/developer/models) for the `User` model's factory details.

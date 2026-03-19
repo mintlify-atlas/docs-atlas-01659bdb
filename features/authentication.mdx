@@ -1,0 +1,129 @@
+---
+title: "Authentication"
+description: "How users register, log in, verify their email, reset passwords, and log out of Stratus."
+---
+
+Stratus uses Laravel Breeze for authentication. Every user account goes through a registration and email verification process before accessing the platform. Sensitive actions require additional password confirmation.
+
+## Registration
+
+<Steps>
+  <Step title="Open the registration page">
+    Navigate to `/register`. The form requires three fields:
+
+    - **Name** — your display name
+    - **Email address** — must be unique across all accounts
+    - **Password** — stored as a bcrypt hash; never stored in plain text
+  </Step>
+  <Step title="Submit the form">
+    On submission, Stratus creates your account and immediately sends a verification email to the address you provided.
+  </Step>
+  <Step title="Verify your email">
+    Check your inbox for the verification link. Click it to confirm your address. You must complete this step before you can access the dashboard or any protected pages.
+  </Step>
+</Steps>
+
+<Note>
+  If you do not receive the verification email, you can request a new one from the verification notice screen. Resend requests are rate-limited to **6 attempts per minute**.
+</Note>
+
+## Login
+
+Once your account is registered and your email is verified, log in at `/login` using your email address and password.
+
+After a successful login, Stratus redirects you to the **dashboard** (`/dashboard`).
+
+<Tip>
+  If you have not yet verified your email, logging in will redirect you to the verification notice screen rather than the dashboard.
+</Tip>
+
+## Email verification
+
+Email verification is enforced for all routes that require it via the `verified` middleware. The dashboard is one such route — you cannot reach it with an unverified account.
+
+| Route | Middleware |
+|---|---|
+| `/dashboard` | `auth`, `verified` |
+| `/profile` | `auth` |
+
+The verification flow works as follows:
+
+<Steps>
+  <Step title="Verification email is sent">
+    Stratus sends a signed link to your email address immediately after registration.
+  </Step>
+  <Step title="Click the link">
+    The link points to `/verify-email/{id}/{hash}`. It is signed and validated on the server — forged or tampered links are rejected.
+  </Step>
+  <Step title="Access is granted">
+    Once verified, your account gains access to the dashboard and any other routes protected by the `verified` middleware.
+  </Step>
+</Steps>
+
+<Warning>
+  Verification links are signed. Modifying the URL or sharing it with another account will cause verification to fail.
+</Warning>
+
+## Password reset
+
+If you forget your password, use the forgot-password flow to set a new one.
+
+<Steps>
+  <Step title="Request a reset link">
+    Navigate to `/forgot-password` and enter your email address. Stratus will send a password reset link to that address if an account exists.
+  </Step>
+  <Step title="Open the reset link">
+    Click the link in the email. It points to `/reset-password/{token}`, where the token is a one-time, time-limited value.
+  </Step>
+  <Step title="Set a new password">
+    Enter and confirm your new password. Stratus hashes and saves it, then redirects you to the login page.
+  </Step>
+</Steps>
+
+<Info>
+  For security, Stratus does not reveal whether an email address exists in the system when you submit the forgot-password form.
+</Info>
+
+## Password confirmation
+
+Certain sensitive actions — such as accessing security settings — require you to re-enter your current password before proceeding. This step happens at `/confirm-password`.
+
+Once confirmed, your session records the confirmation so you are not prompted again for a short period.
+
+## Changing your password
+
+While logged in, you can change your password from your profile page. The update is handled via `PUT /password`. Your new password must meet the application's validation rules and is stored as a bcrypt hash.
+
+## Logout
+
+To log out, submit the logout action (typically via the **Log out** button in the navigation). Stratus invalidates your session and redirects you to the login page.
+
+Logout is a `POST` request to `/logout` — it cannot be triggered by simply visiting a URL.
+
+## Security notes
+
+<AccordionGroup>
+  <Accordion title="Password storage">
+    Passwords are never stored in plain text. Stratus uses Laravel's default bcrypt hashing via the `hashed` cast on the `User` model. The `password` field and `remember_token` field are both excluded from any serialized output.
+  </Accordion>
+  <Accordion title="Rate limiting on email verification">
+    Resending the verification email is throttled to **6 requests per minute** per user. This prevents abuse of the email sending endpoint.
+  </Accordion>
+  <Accordion title="Signed verification URLs">
+    Email verification links use Laravel's signed URL feature. Any modification to the URL — including the `id`, `hash`, or signature parameters — causes the request to be rejected with a 403 response.
+  </Accordion>
+  <Accordion title="Session regeneration">
+    When a user logs out or deletes their account, Stratus invalidates the current session and regenerates the CSRF token to prevent session fixation attacks.
+  </Accordion>
+</AccordionGroup>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Profile management" icon="user" href="/features/profile-management">
+    Edit your name, email, or delete your account
+  </Card>
+  <Card title="Dashboard" icon="layout-dashboard" href="/features/dashboard">
+    What you see after a successful login
+  </Card>
+</CardGroup>

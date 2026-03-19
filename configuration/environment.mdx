@@ -1,0 +1,179 @@
+---
+title: "Environment configuration"
+description: "Configure Stratus POS using the .env file — application settings, database, mail, session, queue, and cache."
+---
+
+Stratus uses a `.env` file at the project root to manage all environment-specific configuration. This file is never committed to version control and must be created on each machine or server where Stratus runs.
+
+<Warning>
+Never commit your `.env` file to version control. It contains secrets such as `APP_KEY`, database credentials, and mail passwords. Add `.env` to your `.gitignore` file.
+</Warning>
+
+## Creating the .env file
+
+The repository ships with a `.env.example` template. Copy it to create your local configuration:
+
+```bash
+cp .env.example .env
+```
+
+Then generate a unique application key:
+
+```bash
+php artisan key:generate
+```
+
+This writes a base64-encoded key to `APP_KEY`. Without this key, encrypted values (including sessions and cookies) cannot be decrypted.
+
+<Tip>
+The `composer run setup` command copies `.env.example` to `.env` and runs `key:generate` automatically for first-time installs.
+</Tip>
+
+## Application variables
+
+These variables control the core identity and behaviour of the application.
+
+```env
+APP_NAME=Stratus
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost
+```
+
+| Variable | Description |
+| --- | --- |
+| `APP_NAME` | Display name used in notifications and emails. |
+| `APP_ENV` | Current environment: `local`, `staging`, or `production`. |
+| `APP_KEY` | Encryption key. Generate with `php artisan key:generate`. |
+| `APP_DEBUG` | Set to `false` in production to suppress stack traces. |
+| `APP_URL` | Full base URL including scheme. Used for link generation. |
+
+<Warning>
+Always set `APP_DEBUG=false` and `APP_ENV=production` on production servers. Leaving debug mode enabled exposes sensitive application internals.
+</Warning>
+
+## Database configuration
+
+See [Database setup](/configuration/database) for the full guide. The key variables are:
+
+<CodeGroup>
+
+```env SQLite (default)
+DB_CONNECTION=sqlite
+```
+
+```env MySQL
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=stratus
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+```env PostgreSQL
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=stratus
+DB_USERNAME=postgres
+DB_PASSWORD=
+```
+
+</CodeGroup>
+
+## Mail configuration
+
+Mail is required for features such as email verification and password reset.
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=mailpit
+MAIL_PORT=1025
+MAIL_USERNAME=null
+MAIL_PASSWORD=null
+MAIL_ENCRYPTION=null
+MAIL_FROM_ADDRESS="hello@example.com"
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+The default configuration uses [Mailpit](https://mailpit.axllent.org/) for local development (bundled with Laravel Sail). For production, replace the values with your SMTP provider's credentials.
+
+<AccordionGroup>
+  <Accordion title="Example: sending via SMTP (e.g. Mailgun, SES, Postmark)">
+
+  ```env
+  MAIL_MAILER=smtp
+  MAIL_HOST=smtp.mailgun.org
+  MAIL_PORT=587
+  MAIL_USERNAME=postmaster@mg.yourdomain.com
+  MAIL_PASSWORD=your-mailgun-password
+  MAIL_ENCRYPTION=tls
+  MAIL_FROM_ADDRESS="noreply@yourdomain.com"
+  MAIL_FROM_NAME="Stratus POS"
+  ```
+
+  </Accordion>
+  <Accordion title="Example: log driver (development only)">
+
+  Setting `MAIL_MAILER=log` writes all outgoing mail to the Laravel log file instead of sending it. Useful when Mailpit is not available.
+
+  ```env
+  MAIL_MAILER=log
+  ```
+
+  </Accordion>
+</AccordionGroup>
+
+## Session configuration
+
+```env
+SESSION_DRIVER=database
+SESSION_LIFETIME=120
+```
+
+`SESSION_DRIVER=database` stores sessions in the `sessions` table, which is created by the default migrations. This is recommended for all environments — it works reliably on single-server and multi-server setups alike.
+
+`SESSION_LIFETIME` controls how many minutes an idle session remains valid before expiring.
+
+<Note>
+Alternative drivers include `file`, `cookie`, `redis`, and `memcached`. The `database` driver requires the `sessions` table to exist; run `php artisan migrate` before starting the application.
+</Note>
+
+## Queue configuration
+
+```env
+QUEUE_CONNECTION=sync
+```
+
+| Value | Behaviour |
+| --- | --- |
+| `sync` | Jobs run immediately in the same process. No worker needed. Suitable for simple or low-traffic installs. |
+| `database` | Jobs are queued in the `jobs` table and processed by a queue worker. Required for background processing in production. |
+
+When using `database`, run the queue worker with:
+
+```bash
+php artisan queue:work
+```
+
+See [Deployment](/configuration/deployment) for running the worker as a supervised process.
+
+## Cache configuration
+
+```env
+CACHE_DRIVER=file
+```
+
+The `file` driver stores cached data in `storage/framework/cache` and requires no additional services. For production environments with higher traffic, consider switching to `redis` or `memcached`.
+
+## Logging
+
+```env
+LOG_CHANNEL=stack
+LOG_DEPRECATIONS_CHANNEL=null
+LOG_LEVEL=debug
+```
+
+Set `LOG_LEVEL=error` or `LOG_LEVEL=warning` in production to reduce log volume. Available levels follow [RFC 5424](https://tools.ietf.org/html/rfc5424): `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, `emergency`.

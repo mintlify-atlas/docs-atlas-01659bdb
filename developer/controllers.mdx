@@ -1,0 +1,223 @@
+---
+title: "Controllers"
+description: "HTTP controller reference for Stratus POS, covering profile management and all authentication controllers."
+---
+
+## Overview
+
+Controllers live in `app/Http/Controllers/`. All controllers extend the base `Controller` class at `app/Http/Controllers/Controller.php`, which in turn extends Laravel's `Illuminate\Routing\Controller`.
+
+Authentication controllers are grouped in `app/Http/Controllers/Auth/` and are generated and maintained by [Laravel Breeze](https://laravel.com/docs/12.x/starter-kits#breeze).
+
+## Base controller
+
+**File:** `app/Http/Controllers/Controller.php`
+
+The base class that all other controllers extend. Add shared middleware, helpers, or response methods here when they need to be available across the application.
+
+## ProfileController
+
+**File:** `app/Http/Controllers/ProfileController.php`
+
+Handles authenticated user profile management.
+
+### Methods
+
+#### `edit(Request $request): View`
+
+Displays the profile editing form.
+
+```php
+public function edit(Request $request): View
+{
+    return view('profile.edit', ['user' => $request->user()]);
+}
+```
+
+**Route:** `GET /profile` — protected by `auth` middleware.
+
+#### `update(ProfileUpdateRequest $request): RedirectResponse`
+
+Persists profile changes. If the email address is changed, `email_verified_at` is reset to `null`, requiring the user to re-verify.
+
+```php
+public function update(ProfileUpdateRequest $request): RedirectResponse
+{
+    $request->user()->fill($request->validated());
+
+    if ($request->user()->isDirty('email')) {
+        $request->user()->email_verified_at = null;
+    }
+
+    $request->user()->save();
+
+    return Redirect::route('profile.edit')->with('status', 'profile-updated');
+}
+```
+
+**Route:** `PATCH /profile` — protected by `auth` middleware.
+
+<Note>
+Validation rules for profile updates are defined in `app/Http/Requests/ProfileUpdateRequest.php`, not in this controller.
+</Note>
+
+#### `destroy(Request $request): RedirectResponse`
+
+Permanently deletes the authenticated user's account. Requires the current password for confirmation.
+
+```php
+public function destroy(Request $request): RedirectResponse
+{
+    $request->validateWithBag('userDeletion', [
+        'password' => ['required', 'current_password'],
+    ]);
+
+    $user = $request->user();
+    Auth::logout();
+    $user->delete();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return Redirect::to('/');
+}
+```
+
+**Route:** `DELETE /profile` — protected by `auth` middleware.
+
+<Warning>
+This action is irreversible. The user record and all associated data are permanently deleted.
+</Warning>
+
+## Auth controllers
+
+All auth controllers live in `app/Http/Controllers/Auth/`. They handle the full authentication lifecycle for Stratus.
+
+### AuthenticatedSessionController
+
+Handles login and logout.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `create` | GET | `/login` | Show the login form |
+| `store` | POST | `/login` | Authenticate the user and start a session |
+| `destroy` | DELETE | `/logout` | Log the user out and invalidate the session |
+
+### RegisteredUserController
+
+Handles new user registration.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `create` | GET | `/register` | Show the registration form |
+| `store` | POST | `/register` | Validate, create the user, and log them in |
+
+### PasswordResetLinkController
+
+Sends a password reset email.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `create` | GET | `/forgot-password` | Show the forgot password form |
+| `store` | POST | `/forgot-password` | Send the password reset link email |
+
+### NewPasswordController
+
+Handles resetting a password using a valid reset token.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `create` | GET | `/reset-password/{token}` | Show the new password form |
+| `store` | POST | `/reset-password` | Validate the token and update the password |
+
+### PasswordController
+
+Updates the password for an already-authenticated user.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `update` | PUT | `/password` | Validate current password and set a new one |
+
+### VerifyEmailController
+
+Handles the email verification link clicked from the verification email.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `__invoke` | GET | `/verify-email/{id}/{hash}` | Mark the email as verified and redirect |
+
+### EmailVerificationNotificationController
+
+Resends the email verification notification.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `store` | POST | `/email/verification-notification` | Resend the verification email |
+
+### EmailVerificationPromptController
+
+Shows the email verification prompt to users who have not yet verified.
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `__invoke` | GET | `/verify-email` | Show the verification prompt page |
+
+### ConfirmablePasswordController
+
+Used to re-confirm a password before performing sensitive actions (e.g., enabling two-factor auth).
+
+| Method | HTTP | Route | Description |
+|---|---|---|---|
+| `show` | GET | `/confirm-password` | Show the password confirmation form |
+| `store` | POST | `/confirm-password` | Validate the password and mark the session as confirmed |
+
+## Adding new controllers
+
+<Steps>
+  <Step title="Generate a controller">
+    ```bash
+    php artisan make:controller ProductController
+    ```
+
+    For a resource controller with all CRUD methods:
+
+    ```bash
+    php artisan make:controller ProductController --resource
+    ```
+  </Step>
+  <Step title="Extend the base controller">
+    The generated file will automatically extend `Controller`:
+
+    ```php app/Http/Controllers/ProductController.php
+    <?php
+
+    namespace App\Http\Controllers;
+
+    use Illuminate\Http\Request;
+
+    class ProductController extends Controller
+    {
+        public function index()
+        {
+            //
+        }
+    }
+    ```
+  </Step>
+  <Step title="Add routes">
+    Register the controller in `routes/web.php`:
+
+    ```php routes/web.php
+    use App\Http\Controllers\ProductController;
+
+    Route::resource('products', ProductController::class)
+        ->middleware(['auth', 'verified']);
+    ```
+  </Step>
+  <Step title="Create a form request (optional)">
+    For controllers with validation, generate a form request to keep the controller thin:
+
+    ```bash
+    php artisan make:request StoreProductRequest
+    ```
+  </Step>
+</Steps>

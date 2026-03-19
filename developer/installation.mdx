@@ -1,0 +1,174 @@
+---
+title: "Installation"
+description: "Set up Stratus POS on your local machine for development."
+---
+
+## Prerequisites
+
+Before you begin, make sure the following are installed on your system:
+
+<CardGroup cols={2}>
+  <Card title="PHP 8.2+" icon="php">
+    Required by Laravel 12. Check with `php -v`.
+  </Card>
+  <Card title="Composer 2+" icon="box">
+    PHP dependency manager. Check with `composer -V`.
+  </Card>
+  <Card title="Node.js 18+" icon="node-js">
+    Required for frontend assets. Check with `node -v`.
+  </Card>
+  <Card title="npm" icon="npm">
+    Bundled with Node.js. Check with `npm -v`.
+  </Card>
+  <Card title="Git" icon="git-alt">
+    For cloning the repository. Check with `git --version`.
+  </Card>
+  <Card title="Database" icon="database">
+    SQLite (zero config), MySQL, or PostgreSQL.
+  </Card>
+</CardGroup>
+
+<Tip>
+SQLite is the easiest option for local development — no separate database server required. Laravel will create the database file automatically.
+</Tip>
+
+## Clone the repository
+
+```bash
+git clone https://github.com/AlexanderDamont1/Stratus.git
+cd Stratus
+```
+
+## Quick setup
+
+The fastest way to get running is the single setup command:
+
+```bash
+composer run setup
+```
+
+This command runs the following steps in sequence:
+
+<Steps>
+  <Step title="Install PHP dependencies">
+    Runs `composer install` to download all packages listed in `composer.json` into `vendor/`.
+  </Step>
+  <Step title="Create environment file">
+    Copies `.env.example` to `.env` if `.env` does not already exist. This file holds your local configuration — database credentials, app keys, etc.
+  </Step>
+  <Step title="Generate application key">
+    Runs `php artisan key:generate` to set `APP_KEY` in your `.env`. Laravel uses this key for encryption.
+  </Step>
+  <Step title="Run database migrations">
+    Runs `php artisan migrate --force` to create all tables (users, cache, jobs, sessions, password reset tokens).
+  </Step>
+  <Step title="Install Node dependencies">
+    Runs `npm install` to download frontend packages into `node_modules/`.
+  </Step>
+  <Step title="Build frontend assets">
+    Runs `npm run build` to compile Tailwind CSS and JavaScript with Vite.
+  </Step>
+</Steps>
+
+## Manual setup
+
+If you prefer to run each step individually, or need to customise any part of the process:
+
+<Steps>
+  <Step title="Install PHP dependencies">
+    ```bash
+    composer install
+    ```
+  </Step>
+  <Step title="Create your environment file">
+    ```bash
+    cp .env.example .env
+    ```
+
+    Open `.env` and configure your database connection. For SQLite (recommended for local dev):
+
+    ```ini .env
+    DB_CONNECTION=sqlite
+    # DB_DATABASE is not required — Laravel defaults to database/database.sqlite
+    ```
+
+    For MySQL:
+
+    ```ini .env
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=stratus
+    DB_USERNAME=root
+    DB_PASSWORD=
+    ```
+  </Step>
+  <Step title="Generate the application key">
+    ```bash
+    php artisan key:generate
+    ```
+  </Step>
+  <Step title="Run migrations">
+    ```bash
+    php artisan migrate
+    ```
+  </Step>
+  <Step title="Install Node dependencies">
+    ```bash
+    npm install
+    ```
+  </Step>
+  <Step title="Build frontend assets">
+    ```bash
+    npm run build
+    ```
+
+    For development with hot module replacement, use `npm run dev` instead. See [Local Development](/developer/local-development) for details.
+  </Step>
+</Steps>
+
+## Verify the installation
+
+Start the development server:
+
+```bash
+php artisan serve
+```
+
+Open [http://localhost:8000](http://localhost:8000) in your browser. You should see the Stratus welcome page.
+
+<Note>
+If you set a custom `APP_URL` in your `.env`, use that URL instead.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Permission errors on storage or cache">
+    Laravel needs write access to `storage/` and `bootstrap/cache/`. Run:
+
+    ```bash
+    chmod -R 775 storage bootstrap/cache
+    ```
+  </Accordion>
+  <Accordion title="Database connection refused">
+    For SQLite, make sure the database file exists:
+
+    ```bash
+    touch database/database.sqlite
+    php artisan migrate
+    ```
+
+    For MySQL/PostgreSQL, verify the database exists and your credentials in `.env` are correct.
+  </Accordion>
+  <Accordion title="APP_KEY not set">
+    If you see an "No application encryption key has been specified" error, run:
+
+    ```bash
+    php artisan key:generate
+    ```
+  </Accordion>
+  <Accordion title="Node/npm version mismatch">
+    Stratus requires Node.js 18 or higher. Check your version with `node -v` and upgrade if needed. Using [nvm](https://github.com/nvm-sh/nvm) is recommended for managing Node versions.
+  </Accordion>
+</AccordionGroup>
